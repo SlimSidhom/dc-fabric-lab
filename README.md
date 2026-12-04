@@ -170,9 +170,9 @@ The design you build is saved in `state/<lab-name>/intent.json`. In `clab` mode,
 ## Tested on real SR Linux
 
 The `real-lab` CI job deploys `dc-mini` with SR Linux 24.10.1 and containerlab 0.82.0 on a GitHub runner, and drives it
-through the app's API. It covers 37 checks: eBGP underlay, iBGP EVPN with route reflectors, L2 and symmetric-IRB L3 networks,
+through the app's API. It covers 38 checks, all passing: eBGP underlay, iBGP EVPN with route reflectors, L2 and symmetric-IRB L3 networks,
 the ISP hand-off, the host reachability matrix including the isolation cases, iperf3 with live counters, link failure,
-VNI change, network removal, full teardown and rebuild.
+VNI change, network removal, full teardown and rebuild. Config reaches the switches through the JSON-RPC `cli` method (no `sr_cli` fallback needed).
 
 The first run found one real bug: TCP stalled over VXLAN because SR Linux routed sub-interfaces default to a
 1500-byte IP MTU. Fabric links are now configured with `ip-mtu 9000`, set as *Fabric link IP MTU* in step 1.
