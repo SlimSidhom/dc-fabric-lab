@@ -89,13 +89,13 @@ DCSIM_CLAB_CMD="sudo containerlab" python -m dcsim --mode clab --host 0.0.0.0
 
 Then open `http://<host>:8080`, click **Deploy lab**, and work through the three tabs.
 
-Resource guide (rough; SR Linux needs about 1–1.5 GB of RAM per node):
+Resource guide. In CI, SR Linux 24.10 used about 1.5–2 GB of RAM per node; Linux hosts and FRR use a few MB:
 
 | Topology | SR Linux nodes | Linux containers | Suggested host |
 |---|---|---|---|
-| `dc-5stage` (default) | 12 | 6 | 16–24 GB RAM, 6+ vCPU |
-| `dc-3stage-lite` | 6 | 5 | 8–12 GB RAM, 4 vCPU |
-| `dc-mini` (2 spines, 2 leaves, 1 gateway; used by CI) | 5 | 5 | 8 GB RAM, 2 vCPU |
+| `dc-5stage` (default) | 12 | 6 | 32 GB RAM, 8 vCPU |
+| `dc-3stage-lite` | 6 | 5 | 16 GB RAM, 4 vCPU |
+| `dc-mini` (2 spines, 2 leaves, 1 gateway; used by CI) | 5 | 5 | 12–16 GB RAM, 4 vCPU (runs in 8 GB, but swaps and forwards slowly) |
 
 Switch topology from the drop-down in the header while no lab is deployed.
 
@@ -167,17 +167,22 @@ Clicking a device shows interfaces, BGP sessions, the pending, full and last-pus
 
 The design you build is saved in `state/<lab-name>/intent.json`. In `clab` mode, what was last pushed is saved in `applied.json`.
 
-## Before your first real deploy
+## Tested on real SR Linux
 
-The generated SR Linux CLI follows the **SR Linux 24.10** syntax from Nokia's documentation and the learn.srlinux.dev
-EVPN tutorials. The simulator and the 37 unit tests exercise all of it, and the `real-lab` CI job (below) pushes it to real SR Linux nodes. It has **not yet been committed to a live SR Linux node**,
-because this project was built without a Docker daemon. On the first run against a real lab:
+The `real-lab` CI job deploys `dc-mini` with SR Linux 24.10.1 and containerlab 0.82.0 on a GitHub runner, and drives it
+through the app's API. It covers 37 checks: eBGP underlay, iBGP EVPN with route reflectors, L2 and symmetric-IRB L3 networks,
+the ISP hand-off, the host reachability matrix including the isolation cases, iperf3 with live counters, link failure,
+VNI change, network removal, full teardown and rebuild.
 
-1. Apply the underlay alone first and read the Activity log. A rejected line comes back with SR Linux's error text.
-2. If commits fail at the transport level (not with a config error), set `DCSIM_PUSH_METHOD=sr_cli`.
-3. If you pin a different SR Linux release, check `planner.py`. The multipath and routing-policy syntax moved between releases.
-   Every command is in one place there.
-4. Older containerlab releases call the SR Linux types `ixrd2l`/`ixrd3l` instead of `ixr-d2l`/`ixr-d3l`.
+The first run found one real bug: TCP stalled over VXLAN because SR Linux routed sub-interfaces default to a
+1500-byte IP MTU. Fabric links are now configured with `ip-mtu 9000`, set as *Fabric link IP MTU* in step 1.
+
+Throughput in CI is low (a few Mbit/s) because a private repo's 8 GB runner swaps with 5 SR Linux nodes. That measures
+the runner, not the design. On a machine sized per the table above, expect far more.
+
+If you pin a different SR Linux release, check `planner.py`, where every command lives in one place. Multipath and
+routing-policy syntax have moved between releases. Older containerlab releases call the SR Linux types
+`ixrd2l`/`ixrd3l` instead of `ixr-d2l`/`ixr-d3l`.
 
 ## Project layout
 

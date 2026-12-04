@@ -223,6 +223,9 @@ def main() -> int:
         if not run.apply("underlay (eBGP fabric)"):
             return 1
         run.wait_sessions("underlay established", 240)
+        via = sorted({m["msg"].split("(")[0].replace("committed", "").strip()
+                      for m in run.c.get("/api/log").json() if m.get("msg", "").startswith("committed")})
+        run.check("config push method", bool(via), ", ".join(via))
 
         # --------------------------------------------------------- overlay
         it = run.intent()
@@ -264,7 +267,7 @@ def main() -> int:
             j = run.job(jr, 60)
             res = j.get("result") or {}
             run.check(f"iperf3 {cross[0]} -> {cross[1]}", res.get("ok") and res.get("bps", 0) > 1e6,
-                      f"{res.get('bps', 0) / 1e9:.2f} Gbit/s" if res.get("ok") else str(res.get("error")))
+                      f"{res.get('bps', 0) / 1e6:.1f} Mbit/s" if res.get("ok") else str(res.get("error")))
 
         # ------------------------------------------------- link failure
         if cross:

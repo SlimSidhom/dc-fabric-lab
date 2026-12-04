@@ -102,7 +102,7 @@ class MockDriver(Driver):
             return False, f"Parsing error: unexpected command '{bad[0]}'"
         await asyncio.sleep(0.15 + 0.01 * len(lines) ** 0.5 + random.random() * 0.2)
         self.objs[node] = objects
-        return True, "All changes have been committed. Leaving candidate mode."
+        return True, "via simulator"
 
     async def push_linux(self, node: str, script: str, plan: dict) -> tuple[bool, str]:
         if self.state != "running":

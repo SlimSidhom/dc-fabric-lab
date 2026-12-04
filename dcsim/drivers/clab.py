@@ -162,14 +162,14 @@ class ClabDriver(Driver):
         errors = []
         if self.push_method == "jsonrpc":
             try:
-                res = await self._rpc(node, "cli", {"commands": tx, "output-format": "text"})
-                return True, self._text(res) or "committed"
+                await self._rpc(node, "cli", {"commands": tx, "output-format": "text"})
+                return True, "via JSON-RPC"
             except Exception as e:  # fall back to sr_cli inside the container
                 errors.append(f"JSON-RPC: {e}")
         rc, out = await self._run(self.docker + ["exec", "-i", self.container(node), "sr_cli"],
                                   stdin="\n".join(tx) + "\n", timeout=180)
         if rc == 0 and not re.search(r"(?i)error|invalid|failed", out):
-            return True, out.strip() or "committed"
+            return True, "via sr_cli" + (f" ({errors[0]})" if errors else "")
         errors.append(f"sr_cli: {out.strip()}")
         return False, "\n".join(errors)
 

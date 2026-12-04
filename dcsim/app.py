@@ -165,7 +165,7 @@ class Sim:
                 summary = f"+{len(tx['added'])} ~{len(tx['changed'])} -{len(tx['removed'])} objects, {len(lines)} lines"
                 if ok:
                     self.applied[name] = {k: o.record() for k, o in objs.items()}
-                    await self.log("info", f"committed ({summary})", name)
+                    await self.log("info", f"committed {out} ({summary})", name)
                 else:
                     await self.log("error", f"commit failed ({summary}):\n{out}", name)
                 results[name] = {"ok": ok, "lines": len(lines)}
