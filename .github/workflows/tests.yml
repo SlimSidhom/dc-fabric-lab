@@ -1,0 +1,76 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      topology:
+        description: "Topology for the real-lab job (dc-mini fits the 8 GB runner of a private repo)"
+        default: dc-mini.clab.yml
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit + simulation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  real-lab:
+    name: Real lab (containerlab + SR Linux)
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      TOPOLOGY: topologies/${{ inputs.topology || 'dc-mini.clab.yml' }}
+      DCSIM_CLAB_CMD: sudo containerlab
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Install containerlab
+        run: |
+          bash -c "$(curl -sL https://get.containerlab.dev)" -- -v 0.82.0
+          containerlab version
+
+      - name: Runner resources and kernel limits
+        run: |
+          nproc; free -h; df -h /
+          sudo sysctl -w fs.inotify.max_user_instances=8192
+          sudo sysctl -w fs.inotify.max_user_watches=1048576
+
+      - name: Pull lab images
+        run: |
+          for img in $(grep -ho 'image: *[^ ]*' "$TOPOLOGY" | awk '{print $2}' | sort -u); do
+            echo "::group::$img"; docker pull "$img"; echo "::endgroup::"
+          done
+          docker images
+
+      - name: Deploy, configure and test the lab through the app
+        run: python tests/integration/real_lab.py --topology "$TOPOLOGY" --out artifacts
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: real-lab-diagnostics
+          path: artifacts/
+          if-no-files-found: warn
+
+      - name: Destroy lab
+        if: always()
+        run: sudo containerlab destroy -t "$TOPOLOGY" --cleanup || true

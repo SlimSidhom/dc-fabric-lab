@@ -1,0 +1,33 @@
+{
+  "name": "DC Fabric Lab",
+  // containerlab's own Codespaces image: Docker-in-Docker + containerlab 0.82.0
+  "image": "ghcr.io/srl-labs/containerlab/devcontainer-dind-slim:0.82.0",
+
+  // 4 cores / 16 GB runs the 3-stage lite lab (6 SR Linux nodes).
+  // For the full 5-stage lab, pick the 8-core / 32 GB machine when creating the codespace.
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+
+  "containerEnv": {
+    "DCSIM_MODE": "clab",
+    "DCSIM_TOPOLOGY": "topologies/dc-3stage-lite.clab.yml",
+    "DCSIM_HOST": "0.0.0.0"
+  },
+
+  // Python venv + app dependencies + pre-pulled lab images (runs once, at creation)
+  "postCreateCommand": "bash scripts/codespace-setup.sh",
+  // Start the GUI every time the codespace starts; log in /tmp/dcfabric-lab.log
+  "postStartCommand": "bash scripts/run-lab.sh --background",
+
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "DC Fabric Lab", "onAutoForward": "openBrowser" }
+  },
+
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] }
+  }
+}

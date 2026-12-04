@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DC Fabric Lab</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true"><rect x="1" y="1" width="26" height="8" rx="1.5"/><rect x="1" y="11" width="26" height="8" rx="1.5"/><circle cx="5" cy="5" r="1.4" class="led"/><circle cx="5" cy="15" r="1.4" class="led"/></svg>
+    <h1>DC Fabric Lab</h1>
+  </div>
+  <label class="topo-pick">
+    <span>Topology</span>
+    <select id="topology"></select>
+  </label>
+  <div class="lab" id="lab">
+    <span class="lab-state" id="labState">…</span>
+    <button id="deployBtn" class="btn primary">Deploy lab</button>
+    <button id="destroyBtn" class="btn ghost">Destroy</button>
+  </div>
+  <span class="mode" id="mode"></span>
+</header>
+
+<main class="work">
+  <section class="canvas-wrap" aria-label="Fabric topology">
+    <svg id="canvas" role="img" aria-label="Topology diagram"></svg>
+    <div class="legend" id="legend">
+      <span><i class="sw sw-idle"></i>Not configured</span>
+      <span><i class="sw sw-up"></i>BGP established</span>
+      <span><i class="sw sw-warn"></i>Link up, BGP down</span>
+      <span><i class="sw sw-down"></i>Down / shut</span>
+      <span><i class="sw sw-traffic"></i>Traffic</span>
+    </div>
+    <div class="path-note" id="pathNote" hidden></div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="fabric" class="tab">1 Fabric</button>
+      <button role="tab" data-tab="networks" class="tab">2 Networks</button>
+      <button role="tab" data-tab="traffic" class="tab">3 Traffic</button>
+      <button role="tab" data-tab="device" class="tab" id="deviceTab" hidden>Device</button>
+    </nav>
+    <div class="panel-body" id="panelBody"></div>
+    <div class="pending" id="pending"></div>
+  </aside>
+</main>
+
+<section class="console" id="console">
+  <button class="console-toggle" id="consoleToggle" aria-expanded="true">Activity</button>
+  <div class="console-body" id="log" aria-live="polite"></div>
+</section>
+
+<dialog id="review">
+  <form method="dialog" class="review">
+    <header>
+      <h2>Review changes</h2>
+      <p id="reviewSummary"></p>
+    </header>
+    <div id="reviewBody" class="review-body"></div>
+    <footer>
+      <label class="check"><input type="checkbox" id="fullPush"> Push the full configuration, not just the differences</label>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn ghost">Close</button>
+      <button value="apply" id="reviewApply" class="btn primary">Apply changes</button>
+    </footer>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
