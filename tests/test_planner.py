@@ -135,3 +135,11 @@ def test_host_script_is_idempotent_shell(topo):
     script = p.desired()[h]["script"]
     assert script.startswith("set -e")
     assert "ip link add link eth1" in script and "ip addr add" in script
+
+
+def test_underlay_mtu_leaves_room_for_vxlan(topo):
+    p = Planner(topo, enabled(topo))
+    for l in topo.fabric_links:
+        sets = "\n".join(p.node_objects(l.a)[f"if:{l.a_if}.0"].sets)
+        assert f"subinterface 0 ip-mtu {p.intent.fabric.underlay_mtu}" in sets
+    assert p.intent.fabric.underlay_mtu >= 1550  # 1500-byte host packets + 50 bytes of VXLAN

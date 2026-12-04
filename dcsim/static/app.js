@@ -413,6 +413,7 @@ function viewFabric() {
         field("Gateway AS (+ index)", f.asn_gateway_base, num("asn_gateway_base"), { type: "number" }),
         field("Overlay (EVPN) AS", f.overlay_asn, num("overlay_asn"), { type: "number" }),
         field("ECMP paths", f.ecmp, num("ecmp"), { type: "number", min: 1, max: 64 }),
+        field("Fabric link IP MTU", f.underlay_mtu, num("underlay_mtu"), { type: "number", min: 1280, max: 9486 }),
         field("WAN hand-off pool", f.wan_pool, str("wan_pool")),
         field("ISP AS", f.isp_asn, num("isp_asn"), { type: "number" }),
       ),

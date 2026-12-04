@@ -218,12 +218,14 @@ class Planner:
                 f"set / interface {ifn} subinterface 0 admin-state enable",
                 f"set / interface {ifn} subinterface 0 ipv4 admin-state enable",
                 f"set / interface {ifn} subinterface 0 ipv4 address {p['ip']}/31",
+                f"set / interface {ifn} subinterface 0 ip-mtu {f.underlay_mtu}",
                 f"set / network-instance default interface {ifn}.0",
             ], deletes=[f"delete / network-instance default interface {ifn}.0",
                         f"delete / interface {ifn} subinterface 0"],
                 reset=[f"delete / interface {ifn} subinterface 0 ipv4 address"],
                 parents=["ni:default"],
-                meta={"kind": "p2p", "if": ifn, "ip": p["ip"], "peer": p["peer"], "link": l.id}))
+                meta={"kind": "p2p", "if": ifn, "ip": p["ip"], "peer": p["peer"], "link": l.id,
+                      "mtu": f.underlay_mtu}))
 
         add(CfgObj("bgp", 20, [
             "set / network-instance default protocols bgp admin-state enable",

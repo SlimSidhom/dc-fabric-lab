@@ -286,6 +286,9 @@ class ClabDriver(Driver):
             return {"ok": True, "bps": s.get("bits_per_second", 0), "lost_percent": s.get("lost_percent"),
                     "jitter_ms": s.get("jitter_ms"), "intervals": [i["sum"]["bits_per_second"] for i in data.get("intervals", [])]}
         s = end.get("sum_received", {})
+        if not s.get("bits_per_second"):
+            return {"ok": False, "error": "connected but no data arrived: large packets are being dropped "
+                                          "(check the underlay MTU)"}
         return {"ok": True, "bps": s.get("bits_per_second", 0),
                 "retransmits": end.get("sum_sent", {}).get("retransmits"),
                 "intervals": [i["sum"]["bits_per_second"] for i in data.get("intervals", [])]}

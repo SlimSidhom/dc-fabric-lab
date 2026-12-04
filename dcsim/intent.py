@@ -22,6 +22,7 @@ class Fabric(BaseModel):
     asn_gateway_base: int = 65300   # + gateway index
     overlay_asn: int = 65500
     ecmp: int = Field(default=8, ge=1, le=64)
+    underlay_mtu: int = Field(default=9000, ge=1280, le=9486)  # IP MTU of fabric links (room for VXLAN)
     wan_pool: str = "100.64.0.0/16"
     isp_asn: int = 64999
     disabled_links: list[str] = []  # link ids administratively shut

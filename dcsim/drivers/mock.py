@@ -398,6 +398,14 @@ class MockDriver(Driver):
         if not r["ok"]:
             await asyncio.sleep(1)
             return {"ok": False, "error": "unable to connect to server: No route to host", "hint": r["hint"]}
+        if r["kind"] != "gateway" and r["src_leaf"] != r["dst_node"]:
+            mtus = [m.get("mtu", 1500) for m in self._meta(r["src_leaf"], "p2p")]
+            if mtus and min(mtus) < 1550:
+                await asyncio.sleep(duration)
+                return {"ok": False, "error": "connected but no data arrived",
+                        "hint": f"Fabric links on {r['src_leaf']} have an IP MTU of {min(mtus)}: full-size packets "
+                                f"plus 50 bytes of VXLAN don't fit, so TCP stalls while small pings still work. "
+                                f"Raise the fabric link MTU (step 1) to 1550 or more."}
         if udp:
             total = min(self._parse_bw(bandwidth or "1G"), 3e9) * streams
         else:

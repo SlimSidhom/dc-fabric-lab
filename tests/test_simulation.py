@@ -83,3 +83,13 @@ def test_invalid_intent_rejected(client):
     it["segments"].append({"name": "x", "vlan": 10, "vni": 1, "subnet": "10.99.0.0/24"})
     r = client.put("/api/intent", json=it)
     assert r.status_code == 400 and any("VLAN 10" in m for m in r.json()["detail"])
+
+
+def test_small_underlay_mtu_breaks_vxlan_tcp(client):
+    c = client
+    wait(c, c.post("/api/lab/deploy").json())
+    enable(c, underlay=True, overlay=True, underlay_mtu=1500)
+    wait(c, c.post("/api/apply").json())
+    assert ping(c, "h11", "h22/app")["ok"]                     # small packets fit
+    j = wait(c, c.post("/api/traffic/iperf", json={"src": "h11", "dst": "h22/app", "duration": 2}).json())
+    assert j["result"]["ok"] is False and "MTU" in j["result"]["hint"]

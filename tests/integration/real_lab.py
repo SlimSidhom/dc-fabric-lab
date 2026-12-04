@@ -326,6 +326,10 @@ def main() -> int:
         collect(run, out, srl_nodes, clab_cmd, topo)
         failed = [r for r in run.results if not r["ok"]]
         (out / "results.json").write_text(json.dumps(run.results, indent=1))
+        for name in ("docker-stats.txt", "free.txt"):
+            f = out / name
+            if f.exists():
+                print(f"----- {name} -----\n{f.read_text()}")
         print("\n=================== SUMMARY ===================")
         print(f"{len(run.results) - len(failed)} passed, {len(failed)} failed")
         for r in failed:
