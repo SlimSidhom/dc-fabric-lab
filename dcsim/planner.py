@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Turn topology + intent into per-device configuration.
 
 SR Linux config is produced as *objects*: small groups of flat-CLI `set` lines

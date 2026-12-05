@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """HTTP/WebSocket API and the background workers (apply jobs, telemetry)."""
 from __future__ import annotations
 

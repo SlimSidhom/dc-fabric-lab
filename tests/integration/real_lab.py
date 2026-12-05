@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """End-to-end test against a REAL containerlab lab, driven through the app's API
 exactly the way the GUI does it.
 
@@ -179,6 +180,8 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--keep", action="store_true", help="leave the lab running at the end")
     ap.add_argument("--mode", default="clab", choices=["clab", "sim"], help="sim = dry-run this harness on the simulator")
+    ap.add_argument("--min-iperf-mbps", type=float, default=float(os.environ.get("MIN_IPERF_MBPS", "1")),
+                    help="fail the iperf3 check below this throughput")
     a = ap.parse_args()
 
     topo = (ROOT / a.topology).resolve() if not Path(a.topology).is_absolute() else Path(a.topology)
@@ -266,7 +269,8 @@ def main() -> int:
                       ", ".join(f"{k.split('--')[0]}={v / 1e6:.0f}Mb/s" for k, v in list(busy.items())[:4]))
             j = run.job(jr, 60)
             res = j.get("result") or {}
-            run.check(f"iperf3 {cross[0]} -> {cross[1]}", res.get("ok") and res.get("bps", 0) > 1e6,
+            run.check(f"iperf3 {cross[0]} -> {cross[1]} (floor {a.min_iperf_mbps:g} Mbit/s)",
+                      res.get("ok") and res.get("bps", 0) >= a.min_iperf_mbps * 1e6,
                       f"{res.get('bps', 0) / 1e6:.1f} Mbit/s" if res.get("ok") else str(res.get("error")))
 
         # ------------------------------------------------- link failure

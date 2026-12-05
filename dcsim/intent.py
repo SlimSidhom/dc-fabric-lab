@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Desired-state ("intent") model edited from the GUI."""
 from __future__ import annotations
 

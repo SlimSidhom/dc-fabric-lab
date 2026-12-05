@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Parse a containerlab topology file into a role-aware fabric model."""
 from __future__ import annotations
 

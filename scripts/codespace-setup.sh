@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # One-time setup inside the GitHub Codespace (or any dev container / Linux host):
 # Python venv with the app's dependencies, then pre-pull the lab images so the
 # first "Deploy lab" click doesn't wait on downloads.

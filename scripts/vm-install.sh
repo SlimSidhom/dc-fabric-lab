@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Runs on the VM (as root) after the app is copied to /opt/dcfabric-lab.
 # Builds the venv and installs/restarts the dcfabric-lab systemd service.
 # Usage: sudo bash /opt/dcfabric-lab/scripts/vm-install.sh [topology-file]

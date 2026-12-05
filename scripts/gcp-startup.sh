@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
 # Compute Engine startup script for the DC Fabric Lab VM. Runs as root on every boot.
 # First boot: Docker + containerlab + Python, kernel limits for many SR Linux nodes,
 # pre-pulled lab images. Every boot: arm the auto-stop cost guard.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Simulation driver: no containers needed.
 
 It keeps the configuration objects the app pushes and derives from them what a

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # -----------------------------------------------------------------------------
 # Run DC Fabric Lab on a Google Compute Engine VM.
 #
@@ -198,6 +199,6 @@ case "$CMD" in
     ;;
 
   help|-h|--help|*)
-    sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+    awk 'NR > 2 && /^#/ { sub(/^# ?/, ""); if ($0 !~ /^-+$/) print; next } NR > 2 { exit }' "$0"
     ;;
 esac

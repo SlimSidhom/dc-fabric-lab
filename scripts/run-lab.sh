@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Start the DC Fabric Lab GUI.
 #   bash scripts/run-lab.sh               # foreground
 #   bash scripts/run-lab.sh --background  # detached, log in /tmp/dcfabric-lab.log

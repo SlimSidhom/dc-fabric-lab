@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """End-to-end through the HTTP API with the simulation driver."""
 import time
 from pathlib import Path

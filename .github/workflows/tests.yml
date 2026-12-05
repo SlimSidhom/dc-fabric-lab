@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
     inputs:
       topology:
-        description: "Topology for the real-lab job (dc-mini fits the 8 GB runner of a private repo)"
-        default: dc-mini.clab.yml
+        description: "Run the real-lab job on one topology only (e.g. dc-3stage-lite). Empty = lite + mini. dc-5stage needs ~24 GB and does not fit a standard runner."
+        default: ""
 
 permissions:
   contents: read
@@ -29,13 +29,19 @@ jobs:
       - run: python -m pytest -q
 
   real-lab:
-    name: Real lab (containerlab + SR Linux)
+    # Public repo: standard runners have 4 vCPU / 16 GB and are free.
+    name: Real lab (${{ matrix.topology }})
     needs: unit
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        topology: ${{ fromJSON(inputs.topology && format('["{0}"]', inputs.topology) || '["dc-3stage-lite", "dc-mini"]') }}
     env:
-      TOPOLOGY: topologies/${{ inputs.topology || 'dc-mini.clab.yml' }}
+      TOPOLOGY: topologies/${{ matrix.topology }}.clab.yml
       DCSIM_CLAB_CMD: sudo containerlab
+      MIN_IPERF_MBPS: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -57,19 +63,19 @@ jobs:
 
       - name: Pull lab images
         run: |
-          for img in $(grep -ho 'image: *[^ ]*' "$TOPOLOGY" | awk '{print $2}' | sort -u); do
+          grep -ho 'image: *[^ ]*' "$TOPOLOGY" | awk '{print $2}' | sort -u | while read -r img; do
             echo "::group::$img"; docker pull "$img"; echo "::endgroup::"
           done
           docker images
 
       - name: Deploy, configure and test the lab through the app
-        run: python tests/integration/real_lab.py --topology "$TOPOLOGY" --out artifacts
+        run: python tests/integration/real_lab.py --topology "$TOPOLOGY" --out artifacts --min-iperf-mbps "$MIN_IPERF_MBPS"
 
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: real-lab-diagnostics
+          name: real-lab-diagnostics-${{ matrix.topology }}
           path: artifacts/
           if-no-files-found: warn
 

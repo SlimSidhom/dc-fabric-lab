@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """python -m dcsim --mode sim|clab --topology topologies/dc-5stage.clab.yml"""
 import argparse
 import os

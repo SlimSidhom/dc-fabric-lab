@@ -1,0 +1,14 @@
+DC Fabric Lab
+Copyright 2026 Slim Sidhom
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components bundled with it:
+
+- Barlow and Barlow Semi Condensed fonts (Jeremy Tribby) and IBM Plex Mono font (IBM),
+  in dcsim/static/fonts/, licensed under the SIL Open Font License 1.1
+  (see dcsim/static/fonts/OFL-*.txt).
+
+The topologies run third-party container images that are not part of this
+repository and keep their own licenses: Nokia SR Linux (ghcr.io/nokia/srlinux),
+FRRouting (quay.io/frrouting/frr) and network-multitool (ghcr.io/srl-labs/network-multitool).

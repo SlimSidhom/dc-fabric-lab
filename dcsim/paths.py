@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Fabric path computation (ECMP shortest paths) shared by the simulator and the GUI."""
 from __future__ import annotations
 

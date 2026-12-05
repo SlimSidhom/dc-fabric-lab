@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /* DC Fabric Lab - browser client. No build step, no framework. */
 "use strict";
 

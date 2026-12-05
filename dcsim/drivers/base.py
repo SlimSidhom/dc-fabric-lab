@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Driver interface: how the app talks to the lab (real containerlab or the simulator)."""
 from __future__ import annotations
 
