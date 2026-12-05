@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import ipaddress
+import os
 import random
 import time
 from collections import defaultdict
@@ -22,6 +23,10 @@ from ..topology import Link, Topology
 from .base import Driver, Log
 
 EXT_IP = "203.0.113.10"
+# SR Linux container images without a license limit the datapath to 1000 packets/s
+# (containerlab docs). Model that by default so simulated iperf3 matches the real lab;
+# DCSIM_SRL_LICENSED=1 simulates licensed nodes instead.
+UNLICENSED_PPS = 1000
 
 
 def _mac(name: str) -> str:
@@ -407,10 +412,15 @@ class MockDriver(Driver):
                         "hint": f"Fabric links on {r['src_leaf']} have an IP MTU of {min(mtus)}: full-size packets "
                                 f"plus 50 bytes of VXLAN don't fit, so TCP stalls while small pings still work. "
                                 f"Raise the fabric link MTU (step 1) to 1550 or more."}
+        licensed = os.environ.get("DCSIM_SRL_LICENSED") == "1"
+        cap = 3e9 if licensed else UNLICENSED_PPS * 1470 * 8   # ~11.8 Mbit/s of full-size datagrams
+        requested = self._parse_bw(bandwidth or "1G") * streams
         if udp:
-            total = min(self._parse_bw(bandwidth or "1G"), 3e9) * streams
-        else:
+            total = min(requested, cap)
+        elif licensed:
             total = random.uniform(2.1e9, 2.8e9) * (0.6 if r["kind"] == "external" else 1.0)
+        else:
+            total = random.uniform(2.8e6, 5.5e6)   # TCP backs off well below the packet cap
         per = total / streams
         salt0 = random.randint(0, 1000)
         flows = [{"bps": per, "links": self._flow_links(src, r, salt0 + i), "ack": not udp} for i in range(streams)]
@@ -421,7 +431,8 @@ class MockDriver(Driver):
                 await asyncio.sleep(1)
                 bps = total * random.uniform(0.93, 1.03)
                 intervals.append(bps)
-                await log("info", f"[SUM] {t:>4}.00-{t + 1:<4}.00 sec  {bps / 8 / 2**20:8.0f} MBytes  {bps / 1e9:5.2f} Gbits/sec")
+                rate = f"{bps / 1e9:5.2f} Gbits/sec" if bps >= 1e9 else f"{bps / 1e6:6.2f} Mbits/sec"
+                await log("info", f"[SUM] {t:5.2f}-{t + 1:<6.2f} sec  {bps / 8 / 2**20:8.2f} MBytes  {rate}")
         finally:
             for f in flows:
                 if f in self.flows:
@@ -429,7 +440,8 @@ class MockDriver(Driver):
         avg = sum(intervals) / max(len(intervals), 1)
         res = {"ok": True, "bps": avg, "intervals": intervals, "paths": [[l.id for l, _ in f["links"]] for f in flows]}
         if udp:
-            res.update(lost_percent=round(random.uniform(0, 0.4), 2), jitter_ms=round(random.uniform(0.01, 0.08), 3))
+            lost = max(0.0, 100 * (1 - cap / requested)) if requested > cap else random.uniform(0, 0.4)
+            res.update(lost_percent=round(lost, 2), jitter_ms=round(random.uniform(0.01, 0.08), 3))
         else:
             res["retransmits"] = random.randint(0, 40)
         return res

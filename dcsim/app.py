@@ -540,7 +540,8 @@ def create_app(mode: str = "sim", topology: str | Path = "topologies/dc-5stage.c
             res = await sim.driver.iperf(req.src, host, ip, duration, streams, req.udp, req.bandwidth,
                                          sim.logger("traffic"))
             if res.get("ok"):
-                await sim.log("info", f"iperf3 {req.src} -> {ip}: {res['bps'] / 1e9:.2f} Gbit/s average", "traffic")
+                rate = f"{res['bps'] / 1e9:.2f} Gbit/s" if res["bps"] >= 1e9 else f"{res['bps'] / 1e6:.1f} Mbit/s"
+                await sim.log("info", f"iperf3 {req.src} -> {ip}: {rate} average", "traffic")
             else:
                 await sim.log("warn", f"iperf3 {req.src} -> {ip} failed: {res.get('error')}", "traffic")
             return res

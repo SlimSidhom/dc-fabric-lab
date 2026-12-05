@@ -41,6 +41,8 @@ jobs:
     env:
       TOPOLOGY: topologies/${{ matrix.topology }}.clab.yml
       DCSIM_CLAB_CMD: sudo containerlab
+      # License-less SR Linux forwards at most 1000 packets/s, so TCP tops out at a few Mbit/s
+      # on any runner; the iperf3 check proves the path carries data, not capacity.
       MIN_IPERF_MBPS: "1"
     steps:
       - uses: actions/checkout@v7

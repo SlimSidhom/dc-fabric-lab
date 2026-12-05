@@ -592,6 +592,7 @@ function trafficResult() {
   } else if (r.kind === "iperf") {
     wrap.append(h("div", { class: `big ${r.ok ? "ok" : "fail"}` }, r.ok ? fmtBps(r.bps).replace("b/s", "bit/s") : "Failed"));
     if (r.intervals?.length > 1) wrap.append(spark(r.intervals));
+    if (r.ok && r.bps < 50e6) wrap.append(h("p", { class: "hint" }, "SR Linux container images without a license forward at most 1,000 packets per second, so a few Mbit/s is the expected ceiling. The test proves the path works end to end, not line-rate capacity."));
     const facts = [];
     if (r.retransmits !== undefined && r.retransmits !== null) facts.push(`${r.retransmits} TCP retransmits`);
     if (r.lost_percent !== undefined && r.lost_percent !== null) facts.push(`${r.lost_percent}% datagrams lost`);

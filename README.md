@@ -89,13 +89,14 @@ DCSIM_CLAB_CMD="sudo containerlab" python -m dcsim --mode clab --host 0.0.0.0
 
 Then open `http://<host>:8080`, click **Deploy lab**, and work through the three tabs.
 
-Resource guide. In CI, SR Linux 24.10 used about 1.5–2 GB of RAM per node; Linux hosts and FRR use a few MB:
+Resource guide. In CI, SR Linux 24.10 used about 1.8 GB of RAM per node: the lite lab took ~12 GB and the mini lab ~10 GB
+on a 16 GB runner. Linux hosts and FRR use a few MB:
 
 | Topology | SR Linux nodes | Linux containers | Suggested host |
 |---|---|---|---|
 | `dc-5stage` (default) | 12 | 6 | 32 GB RAM, 8 vCPU |
 | `dc-3stage-lite` | 6 | 5 | 16 GB RAM, 4 vCPU |
-| `dc-mini` (2 spines, 2 leaves, 1 gateway; used by CI) | 5 | 5 | 12–16 GB RAM, 4 vCPU (runs in 8 GB, but swaps and forwards slowly) |
+| `dc-mini` (2 spines, 2 leaves, 1 gateway) | 5 | 5 | 12–16 GB RAM, 4 vCPU (runs in 8 GB, but swaps) |
 
 Switch topology from the drop-down in the header while no lab is deployed.
 
@@ -164,21 +165,31 @@ Clicking a device shows interfaces, BGP sessions, the pending, full and last-pus
 | `DCSIM_PUSH_METHOD` | `jsonrpc` | `jsonrpc` (JSON-RPC `cli` method, falls back to `sr_cli` on error) or `sr_cli` (always `docker exec … sr_cli`) |
 | `DCSIM_POLL_SECONDS` | `2` | Telemetry interval (interface counters, BGP state) |
 | `DCSIM_PARALLEL` | `6` | Devices configured in parallel |
+| `DCSIM_SRL_LICENSED` | unset | Simulation only: `1` models licensed SR Linux throughput (Gbit/s) instead of the 1,000-packets-per-second license-less cap |
 
 The design you build is saved in `state/<lab-name>/intent.json`. In `clab` mode, what was last pushed is saved in `applied.json`.
 
 ## Tested on real SR Linux
 
-The `real-lab` CI job deploys `dc-mini` with SR Linux 24.10.1 and containerlab 0.82.0 on a GitHub runner, and drives it
-through the app's API. It covers 38 checks, all passing: eBGP underlay, iBGP EVPN with route reflectors, L2 and symmetric-IRB L3 networks,
-the ISP hand-off, the host reachability matrix including the isolation cases, iperf3 with live counters, link failure,
-VNI change, network removal, full teardown and rebuild. Config reaches the switches through the JSON-RPC `cli` method (no `sr_cli` fallback needed).
+On every push to `main`, the `real-lab` CI job deploys **`dc-3stage-lite` and `dc-mini` in parallel** with SR Linux 24.10.1 and
+containerlab 0.82.0 on GitHub's standard runners (4 vCPU / 16 GB; free, because the repo is public). It drives each lab through the
+app's API. Each run covers 38 checks, all passing on both topologies:
+- eBGP underlay and iBGP EVPN with route reflectors;
+- L2 and symmetric-IRB L3 networks, and the ISP hand-off;
+- the host reachability matrix, including the isolation cases;
+- iperf3 with live counters;
+- link failure, VNI change, network removal, and full teardown and rebuild.
+
+Config reaches the switches through the JSON-RPC `cli` method; the `sr_cli` fallback isn't needed.
 
 The first run found one real bug: TCP stalled over VXLAN because SR Linux routed sub-interfaces default to a
 1500-byte IP MTU. Fabric links are now configured with `ip-mtu 9000`, set as *Fabric link IP MTU* in step 1.
 
-Throughput in CI is low (a few Mbit/s) because a private repo's 8 GB runner swaps with 5 SR Linux nodes. That measures
-the runner, not the design. On a machine sized per the table above, expect far more.
+**Throughput is capped by SR Linux licensing, not by the host.** Without a license, the SR Linux container limits its datapath to
+1,000 packets per second, so iperf3 reaches a few Mbit/s (3–4 Mbit/s in CI, on both the 8 GB and the 16 GB runner). The tests use
+iperf3 to prove the path carries data end to end, not to measure capacity. The simulator models the same cap; set
+`DCSIM_SRL_LICENSED=1` to simulate licensed nodes. If you have an SR Linux license file, containerlab loads it when you add
+`license: <path-to-file>` under `kinds: nokia_srlinux:` in the topology.
 
 If you pin a different SR Linux release, check `planner.py`, where every command lives in one place. Multipath and
 routing-policy syntax have moved between releases. Older containerlab releases call the SR Linux types
@@ -220,8 +231,13 @@ scripts/vm-install.sh    on the VM: venv + systemd service `dcfabric-lab`
   DCSIM_CLAB_CMD="sudo containerlab" python tests/integration/real_lab.py --topology topologies/dc-mini.clab.yml --out artifacts
   python tests/integration/real_lab.py --mode sim --topology topologies/dc-mini.clab.yml   # dry-run of the harness itself
   ```
-- `.github/workflows/tests.yml` runs both on every push to `main`. The real-lab job uses `dc-mini` because a private
-  repo's standard runner has 2 vCPU / 8 GB. *Actions > tests > Run workflow* lets you pick another topology.
-  Download the `real-lab-diagnostics` artifact when a check fails.
+- `.github/workflows/tests.yml` runs both on every push to `main`: the unit tests, then the real-lab job on `dc-3stage-lite` and `dc-mini`
+  in parallel. Public repo, so the standard runners are free. *Actions > tests > Run workflow* runs a single topology
+  (`dc-5stage` needs ~24 GB and doesn't fit a standard runner). Download the `real-lab-diagnostics-<topology>` artifact when a check fails.
 
-Fonts: Barlow, Barlow Semi Condensed and IBM Plex Mono, under the SIL Open Font License (see `dcsim/static/fonts/`).
+## License
+
+Copyright 2026 Slim Sidhom. Licensed under the [Apache License, Version 2.0](LICENSE); see also [NOTICE](NOTICE).
+
+The bundled fonts (Barlow, Barlow Semi Condensed and IBM Plex Mono) are under the SIL Open Font License 1.1 (see `dcsim/static/fonts/`).
+The container images the topologies run (SR Linux, FRR, network-multitool) are not part of this repository and keep their own licenses.
